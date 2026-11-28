@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f7d7ef">
+<title>Sister Roast Book 😂</title>
+<style>
+  :root { --pink:#f7d7ef; --hot:#e85ca8; --purple:#7553a6; --ink:#38283d; --paper:#fffafd; }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; min-height:100vh; color:var(--ink);
+    font-family: system-ui,-apple-system,"Segoe UI",sans-serif;
+    background: radial-gradient(circle at top left,#ffe7f4,transparent 38%),
+                linear-gradient(145deg,#fce8f5,#eee7ff);
+    padding:22px 14px 40px;
+  }
+  .app { width:min(100%,560px); margin:auto; }
+  header { text-align:center; padding:14px 8px 20px; }
+  .emoji { font-size:42px; }
+  h1 { margin:5px 0 4px; font-size:clamp(27px,7vw,36px); color:#8c3978; }
+  header p { margin:0; color:#765b78; }
+  .card {
+    background:rgba(255,250,253,.94); border:1px solid #f3d5e9;
+    border-radius:26px; padding:18px; box-shadow:0 14px 35px #8c57951a;
+  }
+  .photo-wrap {
+    position:relative; width:100%; aspect-ratio:4/4.2; border-radius:20px;
+    overflow:hidden; background:linear-gradient(135deg,#f9d9ed,#e6dcff);
+    display:grid; place-items:center; border:2px dashed #dfa9d0;
+  }
+  .photo-wrap img { width:100%; height:100%; object-fit:cover; display:none; }
+  .placeholder { text-align:center; padding:20px; color:#885c84; }
+  .placeholder strong { display:block; font-size:19px; margin:8px 0 4px; }
+  .joke-label { display:block; margin:17px 2px 7px; font-weight:750; color:#8c3978; }
+  textarea {
+    width:100%; min-height:104px; resize:vertical; border:1.5px solid #edc8e1;
+    border-radius:15px; padding:13px; font:inherit; color:var(--ink);
+    background:#fff; outline:none;
+  }
+  textarea:focus { border-color:var(--hot); box-shadow:0 0 0 3px #e85ca822; }
+  .buttons { display:flex; flex-wrap:wrap; gap:9px; margin-top:14px; }
+  button,.upload-label {
+    border:0; border-radius:999px; padding:11px 16px; font:inherit;
+    font-weight:700; cursor:pointer; transition:transform .12s,opacity .12s;
+  }
+  button:active,.upload-label:active { transform:scale(.97); }
+  .primary { background:var(--hot); color:white; flex:1; }
+  .soft { background:#f3e5f5; color:#754b83; }
+  .danger { background:#ffe6e9; color:#a33d54; }
+  .upload-label { display:inline-flex; align-items:center; justify-content:center; background:#f3e5f5; color:#754b83; }
+  input[type=file] { display:none; }
+  .nav { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:15px 2px 0; }
+  .counter { color:#795f7c; font-size:14px; font-weight:700; }
+  .hint { text-align:center; color:#866f88; font-size:12px; margin:14px 4px 0; line-height:1.5; }
+  .empty { text-align:center; padding:22px 10px; color:#795f7c; }
+  @media (max-width:380px) { .card {padding:13px} button,.upload-label {padding:10px 12px;font-size:14px} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="emoji">📸😂💗</div>
+    <h1>Sister Roast Book</h1>
+    <p>A photo album full of sisterly trouble!</p>
+  </header>
+
+  <main class="card">
+    <div class="photo-wrap" id="photoWrap">
+      <img id="photo" alt="Sister's photo">
+      <div class="placeholder" id="placeholder">
+        <div style="font-size:48px">🖼️</div>
+        <strong>Add her photo</strong>
+        <span>Her funniest pose deserves a page!</span>
+      </div>
+    </div>
+
+    <label class="joke-label" for="joke">😂 The joke / roast</label>
+    <textarea id="joke" placeholder="Write a funny joke about her here...">She's 50% cuteness, 50% drama, and 100% the reason this house is never peaceful. 😂</textarea>
+
+    <div class="buttons">
+      <label class="upload-label" for="photoInput">📷 Add / change photo</label>
+      <input id="photoInput" type="file" accept="image/*">
+      <button class="soft" id="newBtn">＋ New page</button>
+      <button class="primary" id="saveBtn">💾 Save page</button>
+    </div>
+    <div class="nav">
+      <button class="soft" id="prevBtn">← Previous</button>
+      <span class="counter" id="counter">Page 1 of 1</span>
+      <button class="soft" id="nextBtn">Next →</button>
+    </div>
+    <div class="buttons">
+      <button class="danger" id="deleteBtn">🗑️ Delete this page</button>
+    </div>
+  </main>
+  <p class="hint">Your pages are saved on this device in this browser. Keep a copy of your photos, and avoid clearing browser data if you want to keep the album.</p>
+</div>
+
+<script>
+(() => {
+  const KEY = "sisterRoastBook_v1";
+  const $ = id => document.getElementById(id);
+  let pages = [];
+  let current = 0;
+  let selectedPhoto = "";
+
+  function starter() {
+    return [{ photo:"", joke:"She's 50% cuteness, 50% drama, and 100% the reason this house is never peaceful. 😂" }];
+  }
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY));
+      pages = Array.isArray(saved) && saved.length ? saved : starter();
+    } catch { pages = starter(); }
+    render();
+  }
+  function persist() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(pages));
+      return true;
+    } catch (e) {
+      alert("This photo may be too large for browser storage. Try a smaller image.");
+      return false;
+    }
+  }
+  function render() {
+    const page = pages[current] || {photo:"",joke:""};
+    selectedPhoto = page.photo || "";
+    $("joke").value = page.joke || "";
+    $("photo").src = selectedPhoto;
+    $("photo").style.display = selectedPhoto ? "block" : "none";
+    $("placeholder").style.display = selectedPhoto ? "none" : "block";
+    $("counter").textContent = `Page ${current + 1} of ${pages.length}`;
+    $("prevBtn").disabled = current === 0;
+    $("nextBtn").disabled = current === pages.length - 1;
+    $("prevBtn").style.opacity = current === 0 ? .45 : 1;
+    $("nextBtn").style.opacity = current === pages.length - 1 ? .45 : 1;
+  }
+  function saveCurrent(showMessage=true) {
+    pages[current] = { photo:selectedPhoto, joke:$("joke").value.trim() };
+    const ok = persist();
+    if (ok && showMessage) alert("Page saved! 😂💗");
+    return ok;
+  }
+  $("photoInput").addEventListener("change", e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { alert("Please choose an image."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      selectedPhoto = reader.result;
+      $("photo").src = selectedPhoto;
+      $("photo").style.display = "block";
+      $("placeholder").style.display = "none";
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  });
+  $("saveBtn").addEventListener("click", () => saveCurrent());
+  $("newBtn").addEventListener("click", () => {
+    saveCurrent(false);
+    pages.push({photo:"",joke:""});
+    current = pages.length - 1;
+    persist();
+    render();
+  });
+  $("prevBtn").addEventListener("click", () => {
+    if (current > 0) { saveCurrent(false); current--; render(); }
+  });
+  $("nextBtn").addEventListener("click", () => {
+    if (current < pages.length - 1) { saveCurrent(false); current++; render(); }
+  });
+  $("deleteBtn").addEventListener("click", () => {
+    if (!confirm("Delete this page?")) return;
+    pages.splice(current,1);
+    if (!pages.length) pages = [{photo:"",joke:""}];
+    current = Math.min(current,pages.length - 1);
+    persist();
+    render();
+  });
+  window.addEventListener("beforeunload", () => {
+    pages[current] = {photo:selectedPhoto,joke:$("joke").value.trim()};
+    try { localStorage.setItem(KEY,JSON.stringify(pages)); } catch {}
+  });
+  load();
+})();
+</script>
+</body>
+</html>
